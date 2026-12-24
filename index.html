@@ -131,12 +131,30 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
   border-radius:4px;padding:7px 10px;
 }
 .hang-card.is-plucked{pointer-events:none}
-.hang-card.is-plucked .string{opacity:0;transition:opacity .2s}
-.hang-card.is-plucked .swing{animation:pluck .5s cubic-bezier(.2,.7,.3,1) forwards}
+.hang-card.is-plucked .string{opacity:0;transition:opacity .25s}
+.hang-card.is-plucked .swing{animation:pluck .95s cubic-bezier(.22,.68,.3,1) forwards}
+.hang-card.is-plucked::after{
+  content:"";position:absolute;left:50%;top:50%;width:60px;height:60px;
+  border:2px solid #f0c45c;border-radius:50%;pointer-events:none;
+  animation:ring .62s ease-out forwards;
+}
+@keyframes ring{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.35)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}
+}
 @keyframes pluck{
   0%{transform:translateY(0) rotate(0) scale(1);opacity:1}
-  45%{transform:translateY(-46px) rotate(18deg) scale(1.18);opacity:1}
-  100%{transform:translateY(110px) rotate(-24deg) scale(.45);opacity:0}
+  22%{transform:translateY(-16px) rotate(6deg) scale(1.09);opacity:1}
+  44%{transform:translateY(-26px) rotate(-8deg) scale(1.15);opacity:1}
+  100%{transform:translateY(120px) rotate(-26deg) scale(.55);opacity:0}
+}
+.spark{
+  position:absolute;z-index:9;color:#f0c45c;font-size:14px;pointer-events:none;
+  transform:translate(-50%,-50%);animation:spark-fly .72s ease-out forwards;
+}
+@keyframes spark-fly{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25)}
 }
 
 /* ---- Player ---- */
@@ -149,20 +167,32 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
 .player.is-running .player-inner{animation:run .44s ease-in-out infinite}
 .player.is-climbing .player-inner{animation:climb .5s ease-in-out infinite}
 .player.is-jumping .player-inner{animation:jump .62s cubic-bezier(.22,.7,.3,1) forwards}
+.player.is-reaching .player-inner{animation:reach-jump 1.15s cubic-bezier(.25,.6,.35,1) forwards}
 .player.is-cheering .player-inner{animation:cheer .55s ease-in-out 2}
 .player.is-missing .player-inner{animation:miss .4s ease-in-out}
 @keyframes climb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 @keyframes run{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
 @keyframes jump{0%{transform:translateY(0) scaleY(1)}18%{transform:translateY(calc(-12px * var(--s,1))) scaleY(1.06)}48%{transform:translateY(calc(-118px * var(--s,1))) scaleY(.96)}80%{transform:translateY(calc(-16px * var(--s,1))) scaleY(1.04)}100%{transform:translateY(0) scaleY(1)}}
+@keyframes reach-jump{
+  0%{transform:translateY(0) scaleY(1)}
+  22%{transform:translateY(calc(-52px * var(--s,1))) scaleY(1.05)}
+  46%{transform:translateY(calc(-116px * var(--s,1))) scaleY(.97)}
+  62%{transform:translateY(calc(-122px * var(--s,1))) scaleY(.96)}
+  78%{transform:translateY(calc(-70px * var(--s,1))) scaleY(1.02)}
+  100%{transform:translateY(0) scaleY(1)}
+}
 @keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px) rotate(4deg)}}
 @keyframes miss{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg)}70%{transform:rotate(12deg)}}
 .player svg{display:block;width:100%;height:100%;overflow:visible}
 .scarf-tail{transform-origin:32px 34px;animation:scarf 1.1s ease-in-out infinite}
 @keyframes scarf{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(10deg)}}
 .player.is-running .scarf-tail{animation:scarf-run .25s ease-in-out infinite}
+.player.is-reaching .scarf-tail{animation:scarf-run .4s ease-in-out infinite}
 @keyframes scarf-run{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(14deg)}}
-.player .arm-left{transform-origin:14px 38px;transition:transform .2s}
-.player .arm-right{transform-origin:30px 38px;transition:transform .2s}
+.player .arm-left{transform-origin:14px 38px;transition:transform .35s ease-out}
+.player .arm-right{transform-origin:30px 38px;transition:transform .35s ease-out}
+.player.is-reaching .arm-left{transform:rotate(125deg);transition:transform .5s ease-out .1s}
+.player.is-reaching .arm-right{transform:rotate(-125deg);transition:transform .5s ease-out .1s}
 .player.is-jumping .arm-left{transform:rotate(-110deg)}
 .player.is-jumping .arm-right{transform:rotate(110deg)}
 
@@ -688,7 +718,7 @@ function setPlayerX(x){
 }
 function playerAnim(cls, ms){
   const el = $('#player');
-  el.classList.remove('is-running','is-climbing','is-jumping','is-cheering','is-missing');
+  el.classList.remove('is-running','is-climbing','is-jumping','is-reaching','is-cheering','is-missing');
   if (cls) el.classList.add(cls);
   if (ms) setTimeout(() => { if (cls) el.classList.remove(cls); }, ms);
 }
@@ -788,13 +818,32 @@ function userPick(){
   sfx.select();
   confirmPickModal(target.id);
 }
+function sparkleAt(id){
+  const el = cardEls[id];
+  if (!el) return;
+  const r = el.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+  const x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height / 2;
+  for (let i = 0; i < 8; i++){
+    const s = document.createElement('span');
+    s.className = 'spark';
+    s.textContent = '✦';
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    const a = i / 8 * Math.PI * 2, d = 26 + Math.random() * 24;
+    s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+    s.style.setProperty('--dy', (Math.sin(a) * d).toFixed(1) + 'px');
+    $('#stage').appendChild(s);
+    setTimeout(() => s.remove(), 760);
+  }
+}
 function startJumpAndPick(id){
   state.targetX = null;
   state.targetFootY = null;
   state.busy = true;
-  playerAnim('is-jumping', 620);
-  sfx.pluck();
-  setTimeout(() => pluckCard(id), 290);
+  $('#hudStatus').textContent = '伸手去摘 ' + pad2(id) + ' 号卡…';
+  playerAnim('is-reaching', 1150);
+  tone(440, .12, 'sine', 0, .04);
+  setTimeout(() => { pluckCard(id); sparkleAt(id); sfx.pluck(); }, 520);
 }
 function pluckCard(id){
   const el = cardEls[id];
@@ -807,8 +856,8 @@ function pluckCard(id){
   state.pendingId = null;
   renderSlots();
   renderCardsDisabled();
-  setTimeout(() => playerAnim('is-cheering', 1100), 340);
-  setTimeout(() => showReveal(prize), 420);
+  setTimeout(() => playerAnim('is-cheering', 1000), 620);
+  setTimeout(() => showReveal(prize), 1180);
 }
 function showReveal(p){
   sfx.reveal();
