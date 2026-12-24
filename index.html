@@ -20,7 +20,6 @@
   --normal:#2f7d5b;
   --rare:#c9973e;
   --legend:#b4232c;
-  --step-h:76px;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 }
@@ -125,9 +124,6 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
   animation:target-pulse 1s ease-in-out infinite;
 }
 @keyframes target-pulse{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 10px rgba(240,196,92,.5)}50%{box-shadow:0 0 0 4px var(--gold),0 0 22px rgba(240,196,92,.95)}}
-.ladder{
-  position:absolute;left:4%;bottom:6%;width:132px;height:184px;z-index:3;pointer-events:none;
-}
 .level-badge{
   position:absolute;right:14px;bottom:19%;z-index:7;
   font:500 11px/1 var(--mono);color:#f6f2e9;
@@ -145,16 +141,17 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
 
 /* ---- Player ---- */
 .player{
-  position:absolute;bottom:calc(6% + var(--step-h) * var(--lvl, 0));left:50%;
+  position:absolute;bottom:6%;left:50%;
   width:44px;height:66px;z-index:5;
   transform:translateX(-50%);pointer-events:none;
-  transition:bottom .26s ease;
 }
 .player-inner{position:relative;width:100%;height:100%;transform-origin:50% 100%}
-.player.is-running .player-inner{animation:run .32s ease-in-out infinite}
+.player.is-running .player-inner{animation:run .44s ease-in-out infinite}
+.player.is-climbing .player-inner{animation:climb .5s ease-in-out infinite}
 .player.is-jumping .player-inner{animation:jump .62s cubic-bezier(.22,.7,.3,1) forwards}
 .player.is-cheering .player-inner{animation:cheer .55s ease-in-out 2}
 .player.is-missing .player-inner{animation:miss .4s ease-in-out}
+@keyframes climb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 @keyframes run{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
 @keyframes jump{0%{transform:translateY(0) scaleY(1)}18%{transform:translateY(-12px) scaleY(1.06)}48%{transform:translateY(-118px) scaleY(.96)}80%{transform:translateY(-16px) scaleY(1.04)}100%{transform:translateY(0) scaleY(1)}}
 @keyframes cheer{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px) rotate(4deg)}}
@@ -338,8 +335,7 @@ details.prizes[open] summary::before{content:"-"}
 }
 @media (max-width:600px){
   .wrap{padding:16px 12px 48px}
-  .stage{height:410px;--step-h:66px}
-  .ladder{left:2%;width:104px;height:152px}
+  .stage{height:410px}
   .level-badge{right:8px;bottom:20%;font-size:10px;padding:5px 7px}
   .hang-card{width:38px;height:50px}
   .hang-card .cnum{font-size:11px}
@@ -424,15 +420,7 @@ details.prizes[open] summary::before{content:"-"}
       <div class="cards-layer" id="cardsLayer"></div>
 
       <div class="ground"></div>
-      <svg class="ladder" viewBox="0 0 132 184" aria-hidden="true">
-        <path d="M26 184 L40 20 M106 184 L92 20" stroke="#6b4226" stroke-width="7" stroke-linecap="round"/>
-        <path d="M26 184 L40 20 M106 184 L92 20" stroke="#9a6740" stroke-width="3" stroke-linecap="round"/>
-        <rect x="24" y="104" width="84" height="9" rx="3" fill="#9a6740" stroke="#5a361f" stroke-width="1"/>
-        <path d="M24 104 Q66 98 108 104 L108 107 Q66 102 24 107 Z" fill="#f4f8f4"/>
-        <rect x="34" y="28" width="64" height="9" rx="3" fill="#9a6740" stroke="#5a361f" stroke-width="1"/>
-        <path d="M34 28 Q66 23 98 28 L98 31 Q66 26 34 31 Z" fill="#f4f8f4"/>
-      </svg>
-      <div class="level-badge" id="levelBadge">台阶 L0</div>
+      <div class="level-badge" id="climbBadge">爬树 · 地面</div>
       <div class="player" id="player">
         <div class="player-inner">
           <svg viewBox="0 0 44 66" aria-hidden="true">
@@ -461,8 +449,8 @@ details.prizes[open] summary::before{content:"-"}
         <h2>来摘圣诞树上的小卡片</h2>
         <p>10 张卡片背面朝上，挂满了树。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
         <ol>
-          <li><span>01</span>← → 移动，↑ ↓ 爬台阶，靠近卡片按 E 摘取</li>
-          <li><span>02</span>也可以直接点卡片，小人自动爬台阶跑过去</li>
+          <li><span>01</span>← → 移动，按住 ↑ ↓ 沿树干往上爬，靠近卡片按 E 摘取</li>
+          <li><span>02</span>也可以直接点卡片，小人自动爬树过去</li>
           <li><span>03</span>每次摘取先弹窗确认，摘 3 张后由你挑 1 张</li>
         </ol>
         <div class="name-row">
@@ -479,12 +467,12 @@ details.prizes[open] summary::before{content:"-"}
       <div class="slots" id="slots"></div>
     </div>
     <div class="controls">
-      <div class="hint">← → / A D 移动 · ↑ ↓ 上台阶 · E 摘取 · 也可以直接点卡片</div>
+      <div class="hint">← → / A D 移动 · 按住 ↑ ↓ 爬树 · E 摘取 · 也可以直接点卡片</div>
       <div class="pad">
         <button id="leftBtn" type="button" aria-label="向左">◀</button>
         <button id="rightBtn" type="button" aria-label="向右">▶</button>
-        <button id="upBtn" type="button" aria-label="上台阶">▲</button>
-        <button id="downBtn" type="button" aria-label="下台阶">▼</button>
+        <button id="upBtn" type="button" aria-label="往上爬">▲</button>
+        <button id="downBtn" type="button" aria-label="往下爬">▼</button>
         <button id="jumpBtn" class="jump" type="button">跳一下</button>
         <button id="pickBtn" class="pick" type="button" disabled>摘取 E</button>
       </div>
@@ -496,7 +484,7 @@ details.prizes[open] summary::before{content:"-"}
     <hr class="rule" style="margin:0 0 14px">
     <ol class="steps">
       <li><span class="idx">01</span><span>10 张卡片背面朝上挂在圣诞树上，只能看到编号，看不到奖项。</span></li>
-      <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（↑↓ 爬台阶），靠近卡片后按 E 摘取；也可直接点卡片自动寻路。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
+      <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（按住 ↑↓ 沿树干爬高），靠近卡片后按 E 摘取；也可直接点卡片自动爬过去。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
       <li><span class="idx">03</span><span>3 张全部揭晓后，由她从中挑 1 张作为最终圣诞礼物，生成可截图的兑奖凭条。</span></li>
     </ol>
     <details class="prizes">
@@ -538,17 +526,18 @@ CONFIG.prizes[9].desc += '，上限' + CONFIG.reimburseCap;
 
 /* 卡片在树上的位置（百分比，与 id 一一对应） */
 const SPOTS = [
-  { x: 50, y: 20, rot: -3, level: 2 },
-  { x: 41, y: 30, rot:  4, level: 2 },
-  { x: 59, y: 30, rot: -4, level: 2 },
-  { x: 34, y: 41, rot:  3, level: 1 },
-  { x: 50, y: 43, rot: -2, level: 1 },
-  { x: 66, y: 41, rot:  5, level: 1 },
-  { x: 27, y: 53, rot: -4, level: 0 },
-  { x: 42, y: 55, rot:  2, level: 0 },
-  { x: 58, y: 55, rot: -3, level: 0 },
-  { x: 73, y: 53, rot:  4, level: 0 }
+  { x: 50, y: 20, rot: -3 },
+  { x: 41, y: 30, rot:  4 },
+  { x: 59, y: 30, rot: -4 },
+  { x: 34, y: 41, rot:  3 },
+  { x: 50, y: 43, rot: -2 },
+  { x: 66, y: 41, rot:  5 },
+  { x: 27, y: 53, rot: -4 },
+  { x: 42, y: 55, rot:  2 },
+  { x: 58, y: 55, rot: -3 },
+  { x: 73, y: 53, rot:  4 }
 ];
+const FOOT_MIN = 0.52, FOOT_MAX = 0.94, HAND_OFFSET = 0.34;
 
 const TIER_LABEL = { normal: '日常 · NORMAL', rare: '稀有 · RARE', legend: '传说 · LEGEND' };
 const state = {
@@ -558,9 +547,9 @@ const state = {
   selected: null,
   busy: false,
   playerX: 0.5,
-  level: 0,
+  footY: FOOT_MAX,
   targetX: null,
-  targetLevel: null,
+  targetFootY: null,
   pendingId: null,
   muted: false,
   toName: CONFIG.toName,
@@ -680,7 +669,7 @@ function setPlayerX(x){
 }
 function playerAnim(cls, ms){
   const el = $('#player');
-  el.classList.remove('is-running','is-jumping','is-cheering','is-missing');
+  el.classList.remove('is-running','is-climbing','is-jumping','is-cheering','is-missing');
   if (cls) el.classList.add(cls);
   if (ms) setTimeout(() => { if (cls) el.classList.remove(cls); }, ms);
 }
@@ -697,17 +686,19 @@ function closeModal(){
 
 /* ---- Picking flow ---- */
 let lastTargetId = null;
-function setLevel(l){
-  state.level = Math.max(0, Math.min(2, l));
-  $('#player').style.setProperty('--lvl', state.level);
-  $('#levelBadge').textContent = '台阶 L' + state.level;
+function setFootY(y){
+  state.footY = Math.max(FOOT_MIN, Math.min(FOOT_MAX, y));
+  $('#player').style.bottom = ((1 - state.footY) * 100).toFixed(2) + '%';
+  const pct = Math.round((FOOT_MAX - state.footY) / (FOOT_MAX - FOOT_MIN) * 100);
+  $('#climbBadge').textContent = pct <= 2 ? '爬树 · 地面' : (pct >= 98 ? '爬树 · 树顶' : '爬树 · ' + pct + '%');
 }
 function getReachableCard(){
+  const handY = state.footY - HAND_OFFSET;
   return CONFIG.prizes.find(p => {
     const el = cardEls[p.id];
     if (!el || el.dataset.state) return false;
     const s = SPOTS[p.id - 1];
-    return s.level === state.level && Math.abs(s.x / 100 - state.playerX) < .085;
+    return Math.abs(s.y / 100 - handY) < .10 && Math.abs(s.x / 100 - state.playerX) < .075;
   }) || null;
 }
 function updateTarget(){
@@ -728,8 +719,8 @@ function autoPick(id){
   state.busy = true;
   state.pendingId = id;
   state.targetX = s.x / 100;
-  state.targetLevel = s.level;
-  $('#hudStatus').textContent = '小人爬台阶去 ' + pad2(id) + ' 号卡…';
+  state.targetFootY = Math.max(FOOT_MIN, Math.min(FOOT_MAX, s.y / 100 + HAND_OFFSET));
+  $('#hudStatus').textContent = '小人爬上树去 ' + pad2(id) + ' 号卡…';
   renderCardsDisabled();
 }
 function renderCardsDisabled(){
@@ -739,9 +730,10 @@ function renderCardsDisabled(){
 }
 function cancelNavigate(){
   state.targetX = null;
-  state.targetLevel = null;
+  state.targetFootY = null;
   state.pendingId = null;
   state.busy = false;
+  $('#player').classList.remove('is-climbing','is-running');
   lastTargetId = null;
   updateTarget();
 }
@@ -763,7 +755,7 @@ function userPick(){
   if (state.phase !== 'playing' || state.busy || state.remaining <= 0) return;
   const target = getReachableCard();
   if (!target){
-    $('#hudStatus').textContent = '附近没有可摘的卡，先挪近一点或按 ↑ 上台阶';
+    $('#hudStatus').textContent = '附近没有可摘的卡，先挪近一点或按 ↑ 往上爬';
     sfx.miss();
     return;
   }
@@ -772,7 +764,7 @@ function userPick(){
 }
 function startJumpAndPick(id){
   state.targetX = null;
-  state.targetLevel = null;
+  state.targetFootY = null;
   state.busy = true;
   playerAnim('is-jumping', 620);
   sfx.pluck();
@@ -957,26 +949,35 @@ function userJump(){
   $('#hudStatus').textContent = '跳一下不摘卡，靠近后按 E 或点「摘取」';
 }
 function loop(){
+  const playerEl = $('#player');
+  let dx = 0, dy = 0;
   if (state.phase === 'playing' && !state.busy){
-    let dx = 0;
-    if (keys.left) dx -= .009;
-    if (keys.right) dx += .009;
+    if (keys.left) dx -= .005;
+    if (keys.right) dx += .005;
+    if (keys.up) dy -= .004;
+    if (keys.down) dy += .004;
     if (dx !== 0) setPlayerX(state.playerX + dx);
+    if (dy !== 0) setFootY(state.footY + dy);
   }
   if (state.targetX !== null){
-    if (state.targetLevel !== null && state.level !== state.targetLevel){
-      setLevel(state.level + Math.sign(state.targetLevel - state.level));
-    }
-    const diff = state.targetX - state.playerX;
-    if (Math.abs(diff) <= .01 && (state.targetLevel === null || state.level === state.targetLevel)){
+    const fdiff = state.targetFootY - state.footY;
+    if (Math.abs(fdiff) > .006) setFootY(state.footY + Math.sign(fdiff) * .006);
+    const xdiff = state.targetX - state.playerX;
+    const arrived = Math.abs(xdiff) <= .008 && Math.abs(state.targetFootY - state.footY) <= .006;
+    if (arrived){
       setPlayerX(state.targetX);
+      setFootY(state.targetFootY);
       const id = state.pendingId;
       state.targetX = null;
-      state.targetLevel = null;
+      state.targetFootY = null;
       confirmPickModal(id);
     } else {
-      setPlayerX(state.playerX + Math.sign(diff) * .018);
+      setPlayerX(state.playerX + Math.sign(xdiff) * .009);
     }
+    playerEl.classList.toggle('is-climbing', Math.abs(fdiff) > .006);
+  } else {
+    playerEl.classList.toggle('is-running', dx !== 0 && !state.busy);
+    playerEl.classList.toggle('is-climbing', dy !== 0 && !state.busy);
   }
   updateTarget();
   requestAnimationFrame(loop);
@@ -984,17 +985,18 @@ function loop(){
 function bindControls(){
   window.addEventListener('keydown', e => {
     if (state.phase !== 'playing' || $('#modal').classList.contains('open')) return;
-    const free = !state.busy && state.targetX === null;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W'){ e.preventDefault(); if (free) setLevel(state.level + 1); }
-    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S'){ e.preventDefault(); if (free) setLevel(state.level - 1); }
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W'){ e.preventDefault(); keys.up = true; }
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S'){ e.preventDefault(); keys.down = true; }
     if (e.key === 'e' || e.key === 'E'){ e.preventDefault(); userPick(); }
     if (e.code === 'Space' || e.key === ' '){ e.preventDefault(); userJump(); }
   });
   window.addEventListener('keyup', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
   });
   const hold = (btn, k) => {
     const start = e => { e.preventDefault(); keys[k] = true; };
@@ -1006,8 +1008,8 @@ function bindControls(){
   };
   hold($('#leftBtn'), 'left');
   hold($('#rightBtn'), 'right');
-  $('#upBtn').addEventListener('click', () => { if (!state.busy && state.targetX === null) setLevel(state.level + 1); });
-  $('#downBtn').addEventListener('click', () => { if (!state.busy && state.targetX === null) setLevel(state.level - 1); });
+  hold($('#upBtn'), 'up');
+  hold($('#downBtn'), 'down');
   $('#jumpBtn').addEventListener('click', userJump);
   $('#pickBtn').addEventListener('click', userPick);
   $('#soundBtn').addEventListener('click', () => {
@@ -1031,10 +1033,10 @@ function resetGame(){
   state.selected = null;
   state.busy = false;
   state.targetX = null;
-  state.targetLevel = null;
+  state.targetFootY = null;
   state.pendingId = null;
   state.calcValue = null;
-  setLevel(0);
+  setFootY(FOOT_MAX);
   setPlayerX(.5);
   lastTargetId = null;
   renderCards();
@@ -1051,7 +1053,7 @@ renderCards();
 renderSlots();
 renderPrizeTable();
 bindControls();
-setLevel(0);
+setFootY(FOOT_MAX);
 setPlayerX(.5);
 updateTarget();
 loop();
