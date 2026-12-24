@@ -454,7 +454,7 @@ details.prizes[open] summary::before{content:"-"}
         </ol>
         <div class="name-row">
           <label for="toName">称呼：</label>
-          <input id="toName" type="text" maxlength="16" placeholder="最可爱的你">
+          <input id="toName" type="text" maxlength="16" value="Pppw" placeholder="Pppw">
         </div>
         <button class="btn btn-primary" id="startBtn" type="button">开始摘卡 ✦</button>
       </div>
@@ -504,7 +504,7 @@ details.prizes[open] summary::before{content:"-"}
    CONFIG · 发给她之前，只改这里就够了
    ========================================================= */
 const CONFIG = {
-  toName: '最可爱的你',        // 默认称呼（开场页可现场改）
+  toName: 'Pppw',             // 默认称呼（开场页可现场改）
   fromName: '我',             // 兑奖凭条落款
   draws: 3,                   // 可摘次数
   reimburseCap: '不限',        // 小票报销券上限，可改成 '¥1000' 等
@@ -536,7 +536,7 @@ const SPOTS = [
   { x: 58, y: 55, rot: -3 },
   { x: 73, y: 53, rot:  4 }
 ];
-const FOOT_MIN = 0.30, FOOT_MAX = 0.94, REACH_LOW = 0.08, REACH_HIGH = 0.42;
+const FOOT_MIN = 0.30, FOOT_MAX = 0.94, REACH_LOW = 0.09, REACH_HIGH = 0.42, AIM_OFFSET = 0.25;
 let scene = { left: 0, top: 0, w: 600, h: 470, scale: 1 };
 function layoutScene(){
   const stage = $('#stage');
@@ -713,13 +713,19 @@ function setFootY(y){
   $('#climbBadge').textContent = pct <= 2 ? '爬树 · 地面' : (pct >= 98 ? '爬树 · 树顶' : '爬树 · ' + pct + '%');
 }
 function getReachableCard(){
-  return CONFIG.prizes.find(p => {
+  const refY = state.footY - AIM_OFFSET;
+  let best = null, bestScore = Infinity;
+  for (const p of CONFIG.prizes){
     const el = cardEls[p.id];
-    if (!el || el.dataset.state) return false;
-    const s = SPOTS[p.id - 1], cy = s.y / 100;
-    return state.footY >= cy + REACH_LOW && state.footY <= cy + REACH_HIGH
-      && Math.abs(s.x / 100 - state.playerX) < .075;
-  }) || null;
+    if (!el || el.dataset.state) continue;
+    const s = SPOTS[p.id - 1], cy = s.y / 100, cx = s.x / 100;
+    if (state.footY < cy + REACH_LOW || state.footY > cy + REACH_HIGH) continue;
+    const dx = Math.abs(cx - state.playerX);
+    if (dx >= .07) continue;
+    const score = Math.abs(cy - refY) + dx * 1.5;
+    if (score < bestScore){ bestScore = score; best = p; }
+  }
+  return best;
 }
 function updateTarget(){
   const p = (state.phase === 'playing' && !state.busy && state.targetX === null) ? getReachableCard() : null;
@@ -739,7 +745,7 @@ function autoPick(id){
   state.busy = true;
   state.pendingId = id;
   state.targetX = s.x / 100;
-  state.targetFootY = Math.max(FOOT_MIN, Math.min(FOOT_MAX, s.y / 100 + 0.26));
+  state.targetFootY = Math.max(FOOT_MIN, Math.min(FOOT_MAX, s.y / 100 + AIM_OFFSET));
   $('#hudStatus').textContent = '小人爬上树去 ' + pad2(id) + ' 号卡…';
   renderCardsDisabled();
 }
