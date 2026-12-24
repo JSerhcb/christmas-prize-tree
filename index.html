@@ -92,7 +92,7 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
 .cards-layer{position:absolute;inset:0;z-index:4}
 .hang-card{
   position:absolute;left:var(--x);top:var(--y);
-  width:44px;height:58px;padding:0;
+  width:38px;height:50px;padding:0;
   transform:translate(-50%,-50%) rotate(var(--rot));
   border:0;background:transparent;cursor:pointer;
 }
@@ -367,9 +367,10 @@ details.prizes[open] summary::before{content:"-"}
   .wrap{padding:16px 12px 48px}
   .stage{height:410px}
   .level-badge{right:8px;bottom:20%;font-size:10px;padding:5px 7px}
-  .hang-card{width:38px;height:50px}
-  .hang-card .cnum{font-size:11px}
-  .hang-card .cfoot{font-size:7px}
+  .hang-card{width:28px;height:34px}
+  .hang-card .cnum{font-size:10px}
+  .hang-card .csnow{font-size:11px}
+  .hang-card .cfoot{font-size:6px}
   .slots{margin-left:0;width:100%}
   .slot{flex:1;min-width:0;justify-content:center}
   .controls{flex-direction:column;align-items:stretch}
@@ -389,11 +390,11 @@ details.prizes[open] summary::before{content:"-"}
   <header>
     <div class="tagbar">
       <span class="tag"><span class="dot"></span>christmas-prize-tree</span>
-      <span class="meta">10 PRIZES · 3 PICKS · 1 FINAL</span>
+      <span class="meta">15 PRIZES · 3 PICKS · 1 FINAL</span>
       <button class="sound-btn" id="soundBtn" type="button">SOUND: ON</button>
     </div>
     <h1>圣诞摘卡礼<span class="star">✦</span></h1>
-    <p class="lede">树上挂了 10 张背面朝上的小卡，小人帮你摘 3 张，摘完由你挑 1 张兑现。</p>
+    <p class="lede">树上挂了 15 张背面朝上的小卡，小人帮你摘 3 张，摘完由你挑 1 张兑现。</p>
     <hr class="rule">
   </header>
 
@@ -418,10 +419,10 @@ details.prizes[open] summary::before{content:"-"}
         <circle cx="220" cy="48" r="1.6" fill="#fff"/><circle cx="388" cy="58" r="1.4" fill="#fff"/>
         <circle cx="566" cy="148" r="1.8" fill="#fff"/><circle cx="46" cy="168" r="1.4" fill="#fff"/>
         <rect x="283" y="382" width="34" height="52" rx="3" fill="#6b4226"/>
-        <path d="M300 34 L372 158 L228 158 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
-        <path d="M300 108 L408 254 L192 254 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
-        <path d="M300 186 L444 356 L156 356 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
-        <path d="M300 30 L308 48 L327 49 L312 61 L317 80 L300 69 L283 80 L288 61 L273 49 L292 48 Z" fill="#f0c45c" stroke="#fff2cc" stroke-width="1.5"/>
+        <path d="M300 26 L390 166 L210 166 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
+        <path d="M300 100 L448 270 L152 270 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
+        <path d="M300 178 L545 382 L55 382 Z" fill="url(#foliage)" stroke="#2a7c57" stroke-width="2"/>
+        <path d="M300 30 L308 48 L327 49 L312 61 L317 80 L300 69 L283 80 L288 61 L273 49 L292 48 Z" transform="translate(0,-24)" fill="#f0c45c" stroke="#fff2cc" stroke-width="1.5"/>
         <g>
           <circle class="twinkle" cx="300" cy="118" r="4" fill="#e8505b"/>
           <circle class="twinkle" cx="258" cy="146" r="3.5" fill="#f0c45c"/>
@@ -474,9 +475,9 @@ details.prizes[open] summary::before{content:"-"}
       </div>
 
       <div class="intro" id="intro">
-        <div class="kicker">MERRY CHRISTMAS · 10 PRIZES · 3 PICKS</div>
+        <div class="kicker">MERRY CHRISTMAS · 15 PRIZES · 3 PICKS</div>
         <h2>来摘圣诞树上的小卡片</h2>
-        <p>10 张卡片背面朝上，挂满了树。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
+        <p>15 张卡片背面朝上，挂满了树。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
         <ol>
           <li><span>01</span>← → 移动，按住 ↑ ↓ 沿树干往上爬，靠近卡片按 E 摘取</li>
           <li><span>02</span>也可以直接点卡片，小人自动爬树过去</li>
@@ -512,12 +513,12 @@ details.prizes[open] summary::before{content:"-"}
     <h3><span class="hash">###</span> 1. 玩法说明</h3>
     <hr class="rule" style="margin:0 0 14px">
     <ol class="steps">
-      <li><span class="idx">01</span><span>10 张卡片背面朝上挂在圣诞树上，只能看到编号，看不到奖项。</span></li>
+      <li><span class="idx">01</span><span>15 张卡片背面朝上挂在圣诞树上，只能看到编号，看不到奖项。</span></li>
       <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（按住 ↑↓ 沿树干爬高），靠近卡片后按 E 摘取；也可直接点卡片自动爬过去。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
       <li><span class="idx">03</span><span>3 张全部揭晓后，由她从中挑 1 张作为最终圣诞礼物，生成可截图的兑奖凭条。</span></li>
     </ol>
     <details class="prizes">
-      <summary>### 2. 全部奖项清单（10 项）</summary>
+      <summary>### 2. 全部奖项清单（15 项）</summary>
       <div class="prize-table" id="prizeTable"></div>
     </details>
     <p class="footer-note"># generated with care · 单文件离线可玩 · 无外部依赖</p>
@@ -548,23 +549,33 @@ const CONFIG = {
     { id: 7,  tier: 'rare',   name: '星巴克月卡',      value: '30 杯',  desc: '一个月每天一杯，由你点单',           redeem: '凭此条连续兑现 30 天' },
     { id: 8,  tier: 'rare',   name: '美食券',          value: '一整顿', desc: '一顿你指定的餐，不看菜单价格',       redeem: '凭此条预约，时间和店都听你的' },
     { id: 9,  tier: 'legend', name: '计算器玄学券',    value: '按出多少给多少', desc: '手机计算器随机按 4 个数字，纯随机不设保底', redeem: '由你亲手按「停」，数字定格后当场兑现', calc: true },
-    { id: 10, tier: 'rare',   name: '小票报销券',      value: '一个月', desc: '一个月内你的所有小票凭票全报', redeem: '凭此条按月结算，小票照片即可' }
+    { id: 10, tier: 'rare',   name: '小票报销券',      value: '一个月', desc: '一个月内你的所有小票凭票全报', redeem: '凭此条按月结算，小票照片即可' },
+    { id: 11, tier: 'normal', name: '奶茶月卡',        value: '30 杯',  desc: '一个月每天一杯奶茶，甜度冰度全由你定', redeem: '凭此条连续兑现 30 天' },
+    { id: 12, tier: 'rare',   name: '外卖自由券',      value: '一个月', desc: '一个月内你的外卖我来点、我来付，不看价格', redeem: '凭此条点单，截图结账即可' },
+    { id: 13, tier: 'rare',   name: '周末出逃券',      value: '一日游', desc: '周边一日游，目的地你定，车费门票吃全包', redeem: '凭此条预约周末，行程听你的' },
+    { id: 14, tier: 'legend', name: '随便开价券',      value: '你报数', desc: '不设面额，你当场报一个数，我只能还价一次、不许拒绝', redeem: '凭此条当面开价，还价一次后成交' },
+    { id: 15, tier: 'legend', name: '愿望兑现券',      value: '3 选 1', desc: '你写 3 个愿望，我挑一个认真实现', redeem: '凭此条列清单，年底前兑现' }
   ]
 };
 CONFIG.prizes[9].desc += '，上限' + CONFIG.reimburseCap;
 
 /* 卡片在树上的位置（百分比，与 id 一一对应） */
 const SPOTS = [
-  { x: 50, y: 20, rot: -3 },
-  { x: 41, y: 30, rot:  4 },
-  { x: 59, y: 30, rot: -4 },
-  { x: 34, y: 41, rot:  3 },
-  { x: 50, y: 43, rot: -2 },
-  { x: 66, y: 41, rot:  5 },
-  { x: 27, y: 53, rot: -4 },
-  { x: 42, y: 55, rot:  2 },
-  { x: 58, y: 55, rot: -3 },
-  { x: 73, y: 53, rot:  4 }
+  { x: 50,   y: 18,   rot: -3 },
+  { x: 43.5, y: 29.5, rot:  4 },
+  { x: 56.5, y: 29.5, rot: -4 },
+  { x: 37,   y: 41,   rot:  3 },
+  { x: 50,   y: 41,   rot: -2 },
+  { x: 63,   y: 41,   rot:  5 },
+  { x: 30.5, y: 52.5, rot: -4 },
+  { x: 43.5, y: 52.5, rot:  2 },
+  { x: 56.5, y: 52.5, rot: -3 },
+  { x: 69.5, y: 52.5, rot:  4 },
+  { x: 24,   y: 64,   rot: -5 },
+  { x: 37,   y: 64,   rot:  3 },
+  { x: 50,   y: 64,   rot: -2 },
+  { x: 63,   y: 64,   rot:  4 },
+  { x: 76,   y: 64,   rot: -4 }
 ];
 const FOOT_MIN = 0.30, FOOT_MAX = 0.94, REACH_LOW = 0.09, REACH_HIGH = 0.42, AIM_OFFSET = 0.25;
 let scene = { left: 0, top: 0, w: 600, h: 470, scale: 1 };
