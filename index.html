@@ -550,11 +550,11 @@ const CONFIG = {
     { id: 8,  tier: 'rare',   name: '美食券',          value: '一整顿', desc: '一顿你指定的餐，不看菜单价格',       redeem: '凭此条预约，时间和店都听你的' },
     { id: 9,  tier: 'legend', name: '计算器玄学券',    value: '按出多少给多少', desc: '手机计算器随机按 4 个数字，纯随机不设保底', redeem: '由你亲手按「停」，数字定格后当场兑现', calc: true },
     { id: 10, tier: 'rare',   name: '小票报销券',      value: '一个月', desc: '一个月内你的所有小票凭票全报', redeem: '凭此条按月结算，小票照片即可' },
-    { id: 11, tier: 'normal', name: '奶茶月卡',        value: '30 杯',  desc: '一个月每天一杯奶茶，甜度冰度全由你定', redeem: '凭此条连续兑现 30 天' },
-    { id: 12, tier: 'rare',   name: '外卖自由券',      value: '一个月', desc: '一个月内你的外卖我来点、我来付，不看价格', redeem: '凭此条点单，截图结账即可' },
-    { id: 13, tier: 'rare',   name: '周末出逃券',      value: '一日游', desc: '周边一日游，目的地你定，车费门票吃全包', redeem: '凭此条预约周末，行程听你的' },
-    { id: 14, tier: 'legend', name: '随便开价券',      value: '你报数', desc: '不设面额，你当场报一个数，我只能还价一次、不许拒绝', redeem: '凭此条当面开价，还价一次后成交' },
-    { id: 15, tier: 'legend', name: '愿望兑现券',      value: '3 选 1', desc: '你写 3 个愿望，我挑一个认真实现', redeem: '凭此条列清单，年底前兑现' }
+    { id: 11, tier: 'normal', name: '喝 3 杯酒',       value: '3 杯',   desc: '圣诞夜陪我喝 3 杯，酒由你挑，第几杯都算数', redeem: '凭此条约一晚，3 杯不打折' },
+    { id: 12, tier: 'rare',   name: '给我 200 块',     value: '¥200',   desc: '摘到就是赚到，直接转给我，不许装没看见', redeem: '凭此条当场转账' },
+    { id: 13, tier: 'rare',   name: '请你按摩',        value: '30 分钟', desc: '轮到你伺候我一次，肩颈按摩 30 分钟，手法随缘、态度满分', redeem: '凭此条预约，时间地点由我定' },
+    { id: 14, tier: 'normal', name: '再来一次',        value: '返还 1 次', desc: '这张不算数，立刻返还 1 次摘卡机会，重新再摘一张', redeem: '自动生效，不占最终名额', reroll: true },
+    { id: 15, tier: 'normal', name: '给我 100 块',     value: '¥100',   desc: '小额但实在，直接转给我，零钱也行但别赖账', redeem: '凭此条当场转账' }
   ]
 };
 CONFIG.prizes[9].desc += '，上限' + CONFIG.reimburseCap;
@@ -603,6 +603,7 @@ const TIER_LABEL = { normal: '日常 · NORMAL', rare: '稀有 · RARE', legend:
 const state = {
   phase: 'intro',
   picked: [],
+  draws: CONFIG.draws,
   remaining: CONFIG.draws,
   selected: null,
   busy: false,
@@ -705,7 +706,7 @@ function renderCards(){
 function renderSlots(){
   const el = $('#slots');
   el.innerHTML = '';
-  for (let i = 0; i < CONFIG.draws; i++){
+  for (let i = 0; i < state.draws; i++){
     const d = document.createElement('div');
     const p = state.picked[i];
     d.className = 'slot' + (p ? ' filled' : '');
@@ -713,7 +714,7 @@ function renderSlots(){
     el.appendChild(d);
   }
   $('#remainNum').textContent = state.remaining;
-  $('#remainTotal').textContent = CONFIG.draws;
+  $('#remainTotal').textContent = state.draws;
 }
 function renderPrizeTable(){
   const el = $('#prizeTable');
@@ -862,8 +863,12 @@ function pluckCard(id){
   el.dataset.state = 'plucked';
   el.classList.add('is-plucked');
   const prize = prizeById(id);
-  state.picked.push(prize);
-  state.remaining--;
+  if (prize.reroll){
+    state.draws++;          // 返还 1 次机会，不占最终名额
+  } else {
+    state.picked.push(prize);
+    state.remaining--;
+  }
   state.pendingId = null;
   renderSlots();
   renderCardsDisabled();
@@ -872,24 +877,31 @@ function pluckCard(id){
 }
 function showReveal(p){
   sfx.reveal();
-  $('#hudStatus').textContent = '翻开 ' + pad2(p.id) + ' 号卡！';
+  $('#hudStatus').textContent = p.reroll ? '翻开 ' + pad2(p.id) + ' 号卡 · 再来一次！' : '翻开 ' + pad2(p.id) + ' 号卡！';
   openModal(
     '<div class="m-kicker"><span class="pid">NO. ' + pad2(p.id) + '</span>' +
     '<span class="badge ' + p.tier + '">' + TIER_LABEL[p.tier] + '</span></div>' +
     '<h2 class="reveal-name">' + esc(p.name) + '</h2>' +
     '<p class="reveal-value">' + esc(p.value) + '</p>' +
     '<p class="reveal-desc">' + esc(p.desc) + '<br>兑现方式：' + esc(p.redeem) + '</p>' +
-    '<div class="modal-actions"><button class="btn btn-primary" id="takeBtn" type="button">收下这张 ✦</button></div>'
+    '<div class="modal-actions"><button class="btn btn-primary" id="takeBtn" type="button">' + (p.reroll ? '再来一次 ✦' : '收下这张 ✦') + '</button></div>'
   );
   $('#takeBtn').addEventListener('click', () => {
     closeModal();
+    if (p.reroll){
+      state.busy = false;
+      $('#hudStatus').textContent = '返还 1 次摘卡机会，再摘一张吧';
+      lastTargetId = null;
+      updateTarget();
+      return;
+    }
     if (state.remaining <= 0) enterPicking();
     else { state.busy = false; $('#hudStatus').textContent = '还剩 ' + state.remaining + ' 次，继续摘吧'; lastTargetId = null; updateTarget(); }
   });
 }
 function enterPicking(){
   state.phase = 'picking';
-  $('#hudStatus').textContent = '3 张都翻开了，选 1 张最终兑现';
+  $('#hudStatus').textContent = state.draws + ' 张都翻开了，选 1 张最终兑现';
   Object.values(cardEls).forEach(el => { el.style.opacity = '.35'; el.style.pointerEvents = 'none'; });
   let chosen = null;
   const grid = state.picked.map(p =>
@@ -900,7 +912,7 @@ function enterPicking(){
     '<div class="pc-desc">' + esc(p.desc) + '</div></button>'
   ).join('');
   openModal(
-    '<div class="m-kicker"><span class="pid">FINAL PICK</span><span>从 3 张里挑 1 张</span></div>' +
+    '<div class="m-kicker"><span class="pid">FINAL PICK</span><span>从 ' + state.draws + ' 张里挑 1 张</span></div>' +
     '<h2 class="reveal-name" style="font-size:20px">' + esc(state.toName) + '，选你最喜欢的那份</h2>' +
     '<div class="pick-grid">' + grid + '</div>' +
     '<div class="modal-actions"><button class="btn btn-primary" id="confirmPick" type="button" disabled>就选它 · 确认兑换</button></div>'
@@ -1115,6 +1127,7 @@ function resetGame(){
   closeModal();
   state.phase = 'playing';
   state.picked = [];
+  state.draws = CONFIG.draws;
   state.remaining = CONFIG.draws;
   state.selected = null;
   state.busy = false;
