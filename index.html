@@ -332,24 +332,6 @@ details.prizes[open] summary::before{content:"-"}
 .pick-card .pc-val{font:600 15px/1.3 var(--mono);color:var(--pine);margin:8px 0 6px}
 .pick-card .pc-desc{font-size:11px;line-height:1.5;color:var(--muted)}
 
-/* ---- Calculator ---- */
-.calc-shell{
-  width:210px;margin:6px auto 0;padding:14px;border-radius:18px;
-  background:#1b2420;border:2px solid #38443d;box-shadow:0 8px 20px rgba(0,0,0,.2);
-}
-.calc-screen{
-  background:#d9e6d8;border-radius:6px;padding:14px 10px;text-align:right;
-  font:600 40px/1 var(--mono);color:#17251c;letter-spacing:.06em;
-}
-.calc-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-.calc-keys span{
-  display:flex;align-items:center;justify-content:center;height:34px;border-radius:4px;
-  background:#38443d;color:#e8efe9;font:500 13px/1 var(--mono);
-}
-.calc-keys span.eq{background:var(--red);color:#fff}
-.calc-tip{text-align:center;margin-top:14px;font:400 12px/1.6 var(--mono);color:var(--muted)}
-.calc-result{text-align:center;margin:14px 0 0;font:600 22px/1.3 var(--mono);color:var(--red)}
-
 /* ---- Receipt ---- */
 .receipt{
   font:400 12px/1.8 var(--mono);color:var(--ink);
@@ -550,7 +532,7 @@ const CONFIG = {
     { id: 6,  tier: 'normal', name: '星巴克周卡',      value: '7 杯',   desc: '一周每天一杯，点什么由你定',         redeem: '凭此条连续兑现 7 天' },
     { id: 7,  tier: 'rare',   name: '星巴克月卡',      value: '30 杯',  desc: '一个月每天一杯，由你点单',           redeem: '凭此条连续兑现 30 天' },
     { id: 8,  tier: 'rare',   name: '美食券',          value: '一整顿', desc: '一顿你指定的餐，不看菜单价格',       redeem: '凭此条预约，时间和店都听你的' },
-    { id: 9,  tier: 'legend', name: '计算器玄学券',    value: '按出多少给多少', desc: '手机计算器随机按 4 个数字，纯随机不设保底', redeem: '由你亲手按「停」，数字定格后当场兑现', calc: true },
+    { id: 9,  tier: 'legend', name: '计算器玄学券',    value: '按出多少给多少', desc: '拿出你自己的手机打开计算器，背对屏幕随便按 4 个数字，纯随机不设保底', redeem: '当面背屏按 4 个数字，亮屏后按出来多少给多少', calc: true },
     { id: 10, tier: 'rare',   name: '小票报销券',      value: '一个月', desc: '一个月内你的所有小票凭票全报', redeem: '凭此条按月结算，小票照片即可' },
     { id: 11, tier: 'normal', name: '喝 3 杯酒',       value: '3 杯',   desc: '圣诞夜陪我喝 3 杯，酒由你挑，第几杯都算数', redeem: '凭此条约一晚，3 杯不打折' },
     { id: 12, tier: 'rare',   name: '给我 200 块',     value: '¥200',   desc: '摘到就是赚到，直接转给我，不许装没看见（摘到即必选）', redeem: '凭此条当场转账', mandatory: 200 },
@@ -625,8 +607,7 @@ const state = {
   targetFootY: null,
   pendingId: null,
   muted: false,
-  toName: CONFIG.toName,
-  calcValue: null
+  toName: CONFIG.toName
 };
 
 const $ = (s) => document.querySelector(s);
@@ -954,52 +935,8 @@ function enterPicking(){
     if (!chosen) return;
     state.selected = chosen;
     closeModal();
-    if (chosen.calc) openCalculator();
-    else showReceipt();
+    showReceipt();
   });
-}
-
-/* ---- Calculator easter egg ---- */
-function openCalculator(){
-  let rolling = false, stopped = false, timer = null, stopTimer = null;
-  $('#hudStatus').textContent = '计算器玄学券：亲手按「停」定格 4 位数';
-  openModal(
-    '<div class="m-kicker"><span class="pid">NO. 09</span><span>计算器玄学券</span></div>' +
-    '<h2 class="reveal-name" style="font-size:20px">按出来多少，给多少</h2>' +
-    '<p class="reveal-desc">纯随机 4 位数字，不设保底。松手定格那一刻就是答案。</p>' +
-    '<div class="calc-shell"><div class="calc-screen" id="calcScreen">0000</div>' +
-    '<div class="calc-keys"><span>7</span><span>8</span><span>9</span><span>4</span><span>5</span><span>6</span>' +
-    '<span>1</span><span>2</span><span>3</span><span>0</span><span>.</span><span class="eq">=</span></div></div>' +
-    '<div class="calc-tip" id="calcTip">点下方按钮开始滚动</div>' +
-    '<div class="calc-result" id="calcResult"></div>' +
-    '<div class="modal-actions"><button class="btn btn-primary" id="calcBtn" type="button">开始滚动</button></div>'
-  );
-  const screen = $('#calcScreen'), btn = $('#calcBtn'), tip = $('#calcTip'), result = $('#calcResult');
-  const rand4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
-  btn.addEventListener('click', () => {
-    if (!rolling){
-      rolling = true; stopped = false;
-      btn.textContent = '点我停！';
-      tip.textContent = '数字在跳，看准了就按停';
-      timer = setInterval(() => { screen.textContent = rand4(); }, 55);
-      stopTimer = setTimeout(() => stopCalc(), 3200);
-    } else if (!stopped){
-      stopCalc();
-    }
-  });
-  function stopCalc(){
-    if (stopped) return;
-    stopped = true; rolling = false;
-    clearInterval(timer); clearTimeout(stopTimer);
-    const val = rand4();
-    state.calcValue = val;
-    screen.textContent = val;
-    btn.textContent = '收下这笔 ✦';
-    tip.textContent = '定格！';
-    result.textContent = '恭喜 · ¥' + val;
-    sfx.win();
-    btn.addEventListener('click', () => { closeModal(); showReceipt(); }, { once: true });
-  }
 }
 
 /* ---- Receipt ---- */
@@ -1021,7 +958,7 @@ function showReceipt(){
   sfx.win();
   confetti();
   const p = state.selected;
-  const val = p.calc ? ('¥' + state.calcValue) : p.value;
+  const val = p.value;
   const date = new Date().toLocaleDateString('zh-CN');
   const code = 'XMAS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   const receipt = [
@@ -1043,6 +980,7 @@ function showReceipt(){
   openModal(
     '<div class="m-kicker"><span class="pid">MERRY CHRISTMAS</span><span>圣诞快乐</span></div>' +
     '<h2 class="reveal-name">' + esc(state.toName) + '，这份是你的了</h2>' +
+    (p.calc ? '<p class="reveal-desc" style="color:var(--red);font-weight:600">✦ 线下兑现：拿出你自己的手机 → 打开计算器 → 背对屏幕随便按 4 个数字 → 亮屏给我看，按出多少给多少</p>' : '') +
     '<div class="receipt" id="receiptText">' + esc(receipt) + '</div>' +
     '<div class="modal-actions">' +
     '<button class="btn btn-ghost" id="copyBtn" type="button">复制凭条</button>' +
@@ -1173,7 +1111,6 @@ function resetGame(){
   state.targetX = null;
   state.targetFootY = null;
   state.pendingId = null;
-  state.calcValue = null;
   setFootY(FOOT_MAX);
   setPlayerX(.5);
   lastTargetId = null;
