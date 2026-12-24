@@ -477,7 +477,7 @@ details.prizes[open] summary::before{content:"-"}
       <div class="intro" id="intro">
         <div class="kicker">MERRY CHRISTMAS · 15 PRIZES · 3 PICKS</div>
         <h2>来摘圣诞树上的小卡片</h2>
-        <p>15 张卡片背面朝上，挂满了树。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
+        <p>15 张卡片背面朝上，每次开局位置随机打乱、奖项等概率。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
         <ol>
           <li><span>01</span>← → 移动，按住 ↑ ↓ 沿树干往上爬，靠近卡片按 E 摘取</li>
           <li><span>02</span>也可以直接点卡片，小人自动爬树过去</li>
@@ -513,7 +513,7 @@ details.prizes[open] summary::before{content:"-"}
     <h3><span class="hash">###</span> 1. 玩法说明</h3>
     <hr class="rule" style="margin:0 0 14px">
     <ol class="steps">
-      <li><span class="idx">01</span><span>15 张卡片背面朝上挂在圣诞树上，只能看到编号，看不到奖项。</span></li>
+      <li><span class="idx">01</span><span>15 张卡片背面朝上挂在圣诞树上，每次开局随机打乱、等概率分布，只能看到编号，看不到奖项。</span></li>
       <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（按住 ↑↓ 沿树干爬高），靠近卡片后按 E 摘取；也可直接点卡片自动爬过去。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
       <li><span class="idx">03</span><span>3 张全部揭晓后，由她从中挑 1 张作为最终圣诞礼物，生成可截图的兑奖凭条。</span></li>
     </ol>
@@ -600,7 +600,17 @@ function layoutScene(){
 window.addEventListener('resize', layoutScene);
 
 const TIER_LABEL = { normal: '日常 · NORMAL', rare: '稀有 · RARE', legend: '传说 · LEGEND' };
+/* Fisher-Yates 等概率洗牌：奖项目与挂点解耦，每个排列概率 1/15! */
+function shuffledDeck(){
+  const arr = CONFIG.prizes.slice();
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.map((p, idx) => Object.assign({}, p, { prizeId: p.id, id: idx + 1 }));
+}
 const state = {
+  deck: shuffledDeck(),
   phase: 'intro',
   picked: [],
   draws: CONFIG.draws,
@@ -620,7 +630,7 @@ const state = {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2 = (n) => String(n).padStart(2, '0');
-const prizeById = (id) => CONFIG.prizes.find(p => p.id === id);
+const prizeById = (id) => state.deck[id - 1];
 
 /* ---- Audio (Web Audio API, no external files) ---- */
 let audioCtx = null;
@@ -685,7 +695,7 @@ const cardEls = {};
 function renderCards(){
   const layer = $('#cardsLayer');
   layer.innerHTML = '';
-  CONFIG.prizes.forEach(p => {
+  state.deck.forEach(p => {
     const s = SPOTS[p.id - 1];
     const b = document.createElement('button');
     b.type = 'button';
@@ -1117,10 +1127,25 @@ function bindControls(){
   $('#startBtn').addEventListener('click', () => {
     const v = $('#toName').value.trim();
     state.toName = v || CONFIG.toName;
-    state.phase = 'playing';
-    $('#intro').style.display = 'none';
-    $('#hudStatus').textContent = '靠近卡片按 E，或直接点卡片';
-    sfx.reveal();
+    openModal(
+      '<div class="m-kicker"><span class="pid">HOW TO PLAY</span><span>开始之前 · 规则说明</span></div>' +
+      '<h2 class="reveal-name" style="font-size:20px">' + esc(state.toName) + '，先看完规则再摘 ✦</h2>' +
+      '<ol class="steps">' +
+      '<li><span class="idx">01</span><span>15 张卡背面朝上，每次开局位置都重新随机打乱，奖项等概率分布，看不到内容。</span></li>' +
+      '<li><span class="idx">02</span><span>← → 移动，按住 ↑ ↓ 沿树干爬高，靠近卡片按 E 摘取；也可直接点卡片让小人自动爬过去。</span></li>' +
+      '<li><span class="idx">03</span><span>每次摘取都会弹窗确认，共摘 3 张不放回；摘到「再来一次」不占名额、返还 1 次摘卡机会。</span></li>' +
+      '<li><span class="idx">04</span><span>全部揭晓后，由你从摘到的卡里挑 1 张兑现，生成可截图的兑奖凭条。</span></li>' +
+      '</ol>' +
+      '<div class="modal-actions"><button class="btn btn-primary" id="rulesOkBtn" type="button">我知道了，开始摘 ✦</button></div>'
+    );
+    $('#rulesOkBtn').addEventListener('click', () => {
+      closeModal();
+      state.deck = shuffledDeck();
+      state.phase = 'playing';
+      $('#intro').style.display = 'none';
+      $('#hudStatus').textContent = '靠近卡片按 E，或直接点卡片';
+      sfx.reveal();
+    });
   });
 }
 function resetGame(){
@@ -1138,6 +1163,7 @@ function resetGame(){
   setFootY(FOOT_MAX);
   setPlayerX(.5);
   lastTargetId = null;
+  state.deck = shuffledDeck();
   renderCards();
   renderSlots();
   $('#intro').style.display = 'none';
