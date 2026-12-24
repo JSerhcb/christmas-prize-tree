@@ -20,6 +20,7 @@
   --normal:#2f7d5b;
   --rare:#c9973e;
   --legend:#b4232c;
+  --step-h:76px;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 }
@@ -119,6 +120,20 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
   box-shadow:0 0 0 3px var(--gold),0 6px 14px rgba(0,0,0,.35);
   outline:none;
 }
+.hang-card.is-target .back{
+  box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(240,196,92,.75);
+  animation:target-pulse 1s ease-in-out infinite;
+}
+@keyframes target-pulse{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 10px rgba(240,196,92,.5)}50%{box-shadow:0 0 0 4px var(--gold),0 0 22px rgba(240,196,92,.95)}}
+.ladder{
+  position:absolute;left:4%;bottom:6%;width:132px;height:184px;z-index:3;pointer-events:none;
+}
+.level-badge{
+  position:absolute;right:14px;bottom:19%;z-index:7;
+  font:500 11px/1 var(--mono);color:#f6f2e9;
+  background:rgba(9,30,23,.72);border:1px solid rgba(243,227,192,.5);
+  border-radius:4px;padding:7px 10px;
+}
 .hang-card.is-plucked{pointer-events:none}
 .hang-card.is-plucked .string{opacity:0;transition:opacity .2s}
 .hang-card.is-plucked .swing{animation:pluck .5s cubic-bezier(.2,.7,.3,1) forwards}
@@ -130,8 +145,10 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
 
 /* ---- Player ---- */
 .player{
-  position:absolute;bottom:6%;left:50%;width:44px;height:66px;z-index:5;
+  position:absolute;bottom:calc(6% + var(--step-h) * var(--lvl, 0));left:50%;
+  width:44px;height:66px;z-index:5;
   transform:translateX(-50%);pointer-events:none;
+  transition:bottom .26s ease;
 }
 .player-inner{position:relative;width:100%;height:100%;transform-origin:50% 100%}
 .player.is-running .player-inner{animation:run .32s ease-in-out infinite}
@@ -207,7 +224,9 @@ h1 .star{color:var(--red);font-size:.7em;vertical-align:.15em;margin-left:6px}
   width:42px;height:36px;border:1px solid var(--line);border-radius:5px;
   background:var(--paper);color:var(--pine);font:500 15px/1 var(--mono);cursor:pointer;
 }
-.pad button.jump{width:74px;font-size:12px;background:var(--pine);color:#f6f2e9;border-color:var(--pine)}
+.pad button.jump{width:64px;font-size:12px;background:var(--pine);color:#f6f2e9;border-color:var(--pine)}
+.pad button.pick{width:86px;font-size:12px;background:var(--red);color:#fff;border-color:var(--red)}
+.pad button:disabled{opacity:.45;cursor:not-allowed}
 .pad button:active{transform:scale(.94)}
 
 /* ---- README body ---- */
@@ -319,7 +338,9 @@ details.prizes[open] summary::before{content:"-"}
 }
 @media (max-width:600px){
   .wrap{padding:16px 12px 48px}
-  .stage{height:410px}
+  .stage{height:410px;--step-h:66px}
+  .ladder{left:2%;width:104px;height:152px}
+  .level-badge{right:8px;bottom:20%;font-size:10px;padding:5px 7px}
   .hang-card{width:38px;height:50px}
   .hang-card .cnum{font-size:11px}
   .hang-card .cfoot{font-size:7px}
@@ -328,7 +349,10 @@ details.prizes[open] summary::before{content:"-"}
   .slot{flex:1;min-width:0;justify-content:center}
   .controls{flex-direction:column;align-items:stretch}
   .hint{text-align:center}
-  .pad{justify-content:center}
+  .pad{justify-content:center;flex-wrap:wrap}
+  .pad button{width:36px;height:34px}
+  .pad button.jump{width:56px}
+  .pad button.pick{width:72px}
   .pick-grid{grid-template-columns:1fr}
   .reveal-value{font-size:26px}
 }
@@ -400,6 +424,15 @@ details.prizes[open] summary::before{content:"-"}
       <div class="cards-layer" id="cardsLayer"></div>
 
       <div class="ground"></div>
+      <svg class="ladder" viewBox="0 0 132 184" aria-hidden="true">
+        <path d="M26 184 L40 20 M106 184 L92 20" stroke="#6b4226" stroke-width="7" stroke-linecap="round"/>
+        <path d="M26 184 L40 20 M106 184 L92 20" stroke="#9a6740" stroke-width="3" stroke-linecap="round"/>
+        <rect x="24" y="104" width="84" height="9" rx="3" fill="#9a6740" stroke="#5a361f" stroke-width="1"/>
+        <path d="M24 104 Q66 98 108 104 L108 107 Q66 102 24 107 Z" fill="#f4f8f4"/>
+        <rect x="34" y="28" width="64" height="9" rx="3" fill="#9a6740" stroke="#5a361f" stroke-width="1"/>
+        <path d="M34 28 Q66 23 98 28 L98 31 Q66 26 34 31 Z" fill="#f4f8f4"/>
+      </svg>
+      <div class="level-badge" id="levelBadge">台阶 L0</div>
       <div class="player" id="player">
         <div class="player-inner">
           <svg viewBox="0 0 44 66" aria-hidden="true">
@@ -428,9 +461,9 @@ details.prizes[open] summary::before{content:"-"}
         <h2>来摘圣诞树上的小卡片</h2>
         <p>10 张卡片背面朝上，挂满了树。小人帮你摘 3 张，全部翻开后，由你选 1 张真正兑现。</p>
         <ol>
-          <li><span>01</span>点树上任意卡片，小人跑过去跳起来摘</li>
-          <li><span>02</span>摘 3 张，不放回，摘下才揭晓</li>
-          <li><span>03</span>从 3 张里挑 1 张，截图凭条领奖</li>
+          <li><span>01</span>← → 移动，↑ ↓ 爬台阶，靠近卡片按 E 摘取</li>
+          <li><span>02</span>也可以直接点卡片，小人自动爬台阶跑过去</li>
+          <li><span>03</span>每次摘取先弹窗确认，摘 3 张后由你挑 1 张</li>
         </ol>
         <div class="name-row">
           <label for="toName">称呼：</label>
@@ -446,11 +479,14 @@ details.prizes[open] summary::before{content:"-"}
       <div class="slots" id="slots"></div>
     </div>
     <div class="controls">
-      <div class="hint">电脑：← → / A D 移动 · 空格跳跃 · 也可以直接点卡片</div>
+      <div class="hint">← → / A D 移动 · ↑ ↓ 上台阶 · E 摘取 · 也可以直接点卡片</div>
       <div class="pad">
         <button id="leftBtn" type="button" aria-label="向左">◀</button>
         <button id="rightBtn" type="button" aria-label="向右">▶</button>
-        <button id="jumpBtn" class="jump" type="button">跳起来</button>
+        <button id="upBtn" type="button" aria-label="上台阶">▲</button>
+        <button id="downBtn" type="button" aria-label="下台阶">▼</button>
+        <button id="jumpBtn" class="jump" type="button">跳一下</button>
+        <button id="pickBtn" class="pick" type="button" disabled>摘取 E</button>
       </div>
     </div>
   </div>
@@ -460,7 +496,7 @@ details.prizes[open] summary::before{content:"-"}
     <hr class="rule" style="margin:0 0 14px">
     <ol class="steps">
       <li><span class="idx">01</span><span>10 张卡片背面朝上挂在圣诞树上，只能看到编号，看不到奖项。</span></li>
-      <li><span class="idx">02</span><span>点卡片让小人跑过去摘，或用方向键 / 底部按钮自己操控；共摘 3 张，不放回。</span></li>
+      <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（↑↓ 爬台阶），靠近卡片后按 E 摘取；也可直接点卡片自动寻路。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
       <li><span class="idx">03</span><span>3 张全部揭晓后，由她从中挑 1 张作为最终圣诞礼物，生成可截图的兑奖凭条。</span></li>
     </ol>
     <details class="prizes">
@@ -502,16 +538,16 @@ CONFIG.prizes[9].desc += '，上限' + CONFIG.reimburseCap;
 
 /* 卡片在树上的位置（百分比，与 id 一一对应） */
 const SPOTS = [
-  { x: 50, y: 20, rot: -3 },
-  { x: 41, y: 30, rot:  4 },
-  { x: 59, y: 30, rot: -4 },
-  { x: 34, y: 41, rot:  3 },
-  { x: 50, y: 43, rot: -2 },
-  { x: 66, y: 41, rot:  5 },
-  { x: 27, y: 53, rot: -4 },
-  { x: 42, y: 55, rot:  2 },
-  { x: 58, y: 55, rot: -3 },
-  { x: 73, y: 53, rot:  4 }
+  { x: 50, y: 20, rot: -3, level: 2 },
+  { x: 41, y: 30, rot:  4, level: 2 },
+  { x: 59, y: 30, rot: -4, level: 2 },
+  { x: 34, y: 41, rot:  3, level: 1 },
+  { x: 50, y: 43, rot: -2, level: 1 },
+  { x: 66, y: 41, rot:  5, level: 1 },
+  { x: 27, y: 53, rot: -4, level: 0 },
+  { x: 42, y: 55, rot:  2, level: 0 },
+  { x: 58, y: 55, rot: -3, level: 0 },
+  { x: 73, y: 53, rot:  4, level: 0 }
 ];
 
 const TIER_LABEL = { normal: '日常 · NORMAL', rare: '稀有 · RARE', legend: '传说 · LEGEND' };
@@ -522,7 +558,9 @@ const state = {
   selected: null,
   busy: false,
   playerX: 0.5,
+  level: 0,
   targetX: null,
+  targetLevel: null,
   pendingId: null,
   muted: false,
   toName: CONFIG.toName,
@@ -658,38 +696,91 @@ function closeModal(){
 }
 
 /* ---- Picking flow ---- */
+let lastTargetId = null;
+function setLevel(l){
+  state.level = Math.max(0, Math.min(2, l));
+  $('#player').style.setProperty('--lvl', state.level);
+  $('#levelBadge').textContent = '台阶 L' + state.level;
+}
+function getReachableCard(){
+  return CONFIG.prizes.find(p => {
+    const el = cardEls[p.id];
+    if (!el || el.dataset.state) return false;
+    const s = SPOTS[p.id - 1];
+    return s.level === state.level && Math.abs(s.x / 100 - state.playerX) < .085;
+  }) || null;
+}
+function updateTarget(){
+  const p = (state.phase === 'playing' && !state.busy && state.targetX === null) ? getReachableCard() : null;
+  const id = p ? p.id : null;
+  Object.values(cardEls).forEach(el => el.classList.toggle('is-target', id !== null && Number(el.dataset.id) === id));
+  $('#pickBtn').disabled = id === null;
+  if (id !== lastTargetId){
+    lastTargetId = id;
+    if (p) $('#hudStatus').textContent = '已锁定 NO.' + pad2(p.id) + ' · 按 E 或点「摘取」';
+  }
+}
 function autoPick(id){
   if (state.phase !== 'playing' || state.busy || state.remaining <= 0) return;
   const el = cardEls[id];
   if (!el || el.dataset.state) return;
+  const s = SPOTS[id - 1];
   state.busy = true;
   state.pendingId = id;
-  state.targetX = SPOTS[id - 1].x / 100;
-  $('#hudStatus').textContent = '小人跑过去摘 ' + pad2(id) + ' 号卡…';
+  state.targetX = s.x / 100;
+  state.targetLevel = s.level;
+  $('#hudStatus').textContent = '小人爬台阶去 ' + pad2(id) + ' 号卡…';
   renderCardsDisabled();
 }
 function renderCardsDisabled(){
   Object.values(cardEls).forEach(el => {
-    if (el.dataset.state || state.remaining <= 0) el.style.opacity = '.55';
-    else el.style.opacity = '1';
+    el.style.opacity = (el.dataset.state || state.remaining <= 0) ? '.55' : '1';
   });
+}
+function cancelNavigate(){
+  state.targetX = null;
+  state.targetLevel = null;
+  state.pendingId = null;
+  state.busy = false;
+  lastTargetId = null;
+  updateTarget();
+}
+function confirmPickModal(id){
+  openModal(
+    '<div class="m-kicker"><span class="pid">NO. ' + pad2(id) + '</span><span>摘取确认</span></div>' +
+    '<h2 class="reveal-name" style="font-size:20px">要摘下 ' + pad2(id) + ' 号卡吗？</h2>' +
+    '<p class="reveal-desc">卡片背面朝上，摘下后不可放回，翻开即可看到奖项。当前还剩 ' + state.remaining + ' 次摘取机会。</p>' +
+    '<div class="modal-actions">' +
+    '<button class="btn btn-ghost" id="cancelPickBtn" type="button">再想想</button>' +
+    '<button class="btn btn-primary" id="yesPickBtn" type="button">确定摘 ✦</button></div>'
+  );
+  $('#cancelPickBtn').addEventListener('click', () => {
+    closeModal(); cancelNavigate(); $('#hudStatus').textContent = '已取消，继续挑吧';
+  });
+  $('#yesPickBtn').addEventListener('click', () => { closeModal(); startJumpAndPick(id); });
+}
+function userPick(){
+  if (state.phase !== 'playing' || state.busy || state.remaining <= 0) return;
+  const target = getReachableCard();
+  if (!target){
+    $('#hudStatus').textContent = '附近没有可摘的卡，先挪近一点或按 ↑ 上台阶';
+    sfx.miss();
+    return;
+  }
+  sfx.select();
+  confirmPickModal(target.id);
 }
 function startJumpAndPick(id){
   state.targetX = null;
+  state.targetLevel = null;
+  state.busy = true;
   playerAnim('is-jumping', 620);
   sfx.pluck();
-  setTimeout(() => {
-    if (id) pluckCard(id);
-    else {
-      playerAnim('is-missing', 400);
-      sfx.miss();
-      setTimeout(() => { state.busy = false; $('#hudStatus').textContent = '扑空啦，再试一次'; }, 400);
-    }
-  }, 290);
+  setTimeout(() => pluckCard(id), 290);
 }
 function pluckCard(id){
   const el = cardEls[id];
-  if (!el || el.dataset.state) { state.busy = false; return; }
+  if (!el || el.dataset.state) { state.busy = false; updateTarget(); return; }
   el.dataset.state = 'plucked';
   el.classList.add('is-plucked');
   const prize = prizeById(id);
@@ -715,7 +806,7 @@ function showReveal(p){
   $('#takeBtn').addEventListener('click', () => {
     closeModal();
     if (state.remaining <= 0) enterPicking();
-    else { state.busy = false; $('#hudStatus').textContent = '还剩 ' + state.remaining + ' 次，继续摘吧'; }
+    else { state.busy = false; $('#hudStatus').textContent = '还剩 ' + state.remaining + ' 次，继续摘吧'; lastTargetId = null; updateTarget(); }
   });
 }
 function enterPicking(){
@@ -862,39 +953,44 @@ function showReceipt(){
 const keys = {};
 function userJump(){
   if (state.phase !== 'playing' || state.busy || state.remaining <= 0) return;
-  state.busy = true;
-  const near = CONFIG.prizes.find(p => {
-    const el = cardEls[p.id];
-    return el && !el.dataset.state && Math.abs(SPOTS[p.id-1].x/100 - state.playerX) < .075;
-  });
-  startJumpAndPick(near ? near.id : null);
+  playerAnim('is-jumping', 620);
+  $('#hudStatus').textContent = '跳一下不摘卡，靠近后按 E 或点「摘取」';
 }
 function loop(){
   if (state.phase === 'playing' && !state.busy){
-    const speed = .009;
     let dx = 0;
-    if (keys.left) dx -= speed;
-    if (keys.right) dx += speed;
+    if (keys.left) dx -= .009;
+    if (keys.right) dx += .009;
     if (dx !== 0) setPlayerX(state.playerX + dx);
   }
   if (state.targetX !== null){
+    if (state.targetLevel !== null && state.level !== state.targetLevel){
+      setLevel(state.level + Math.sign(state.targetLevel - state.level));
+    }
     const diff = state.targetX - state.playerX;
-    if (Math.abs(diff) <= .01){
+    if (Math.abs(diff) <= .01 && (state.targetLevel === null || state.level === state.targetLevel)){
       setPlayerX(state.targetX);
       const id = state.pendingId;
-      startJumpAndPick(id);
+      state.targetX = null;
+      state.targetLevel = null;
+      confirmPickModal(id);
     } else {
       setPlayerX(state.playerX + Math.sign(diff) * .018);
     }
   }
+  updateTarget();
   requestAnimationFrame(loop);
 }
 function bindControls(){
   window.addEventListener('keydown', e => {
     if (state.phase !== 'playing' || $('#modal').classList.contains('open')) return;
+    const free = !state.busy && state.targetX === null;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-    if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); userJump(); }
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W'){ e.preventDefault(); if (free) setLevel(state.level + 1); }
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S'){ e.preventDefault(); if (free) setLevel(state.level - 1); }
+    if (e.key === 'e' || e.key === 'E'){ e.preventDefault(); userPick(); }
+    if (e.code === 'Space' || e.key === ' '){ e.preventDefault(); userJump(); }
   });
   window.addEventListener('keyup', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
@@ -910,7 +1006,10 @@ function bindControls(){
   };
   hold($('#leftBtn'), 'left');
   hold($('#rightBtn'), 'right');
+  $('#upBtn').addEventListener('click', () => { if (!state.busy && state.targetX === null) setLevel(state.level + 1); });
+  $('#downBtn').addEventListener('click', () => { if (!state.busy && state.targetX === null) setLevel(state.level - 1); });
   $('#jumpBtn').addEventListener('click', userJump);
+  $('#pickBtn').addEventListener('click', userPick);
   $('#soundBtn').addEventListener('click', () => {
     state.muted = !state.muted;
     $('#soundBtn').textContent = state.muted ? 'SOUND: OFF' : 'SOUND: ON';
@@ -920,7 +1019,7 @@ function bindControls(){
     state.toName = v || CONFIG.toName;
     state.phase = 'playing';
     $('#intro').style.display = 'none';
-    $('#hudStatus').textContent = '点卡片，或操控小人去摘';
+    $('#hudStatus').textContent = '靠近卡片按 E，或直接点卡片';
     sfx.reveal();
   });
 }
@@ -932,14 +1031,18 @@ function resetGame(){
   state.selected = null;
   state.busy = false;
   state.targetX = null;
+  state.targetLevel = null;
   state.pendingId = null;
   state.calcValue = null;
+  setLevel(0);
   setPlayerX(.5);
+  lastTargetId = null;
   renderCards();
   renderSlots();
   $('#intro').style.display = 'none';
-  $('#hudStatus').textContent = '点卡片，或操控小人去摘';
+  $('#hudStatus').textContent = '靠近卡片按 E，或直接点卡片';
   $('#confetti').innerHTML = '';
+  updateTarget();
 }
 
 /* ---- Boot ---- */
@@ -948,7 +1051,9 @@ renderCards();
 renderSlots();
 renderPrizeTable();
 bindControls();
+setLevel(0);
 setPlayerX(.5);
+updateTarget();
 loop();
 </script>
 </body>
