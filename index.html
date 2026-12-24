@@ -319,6 +319,7 @@ details.prizes[open] summary::before{content:"-"}
 .reveal-desc{margin:0 0 18px;font-size:13px;line-height:1.7;color:var(--muted)}
 .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}
+.no-options{grid-column:1/-1;padding:14px;text-align:center;font-size:12px;color:var(--muted);background:var(--paper-2);border:1px dashed var(--line);border-radius:6px}
 .pick-card{
   cursor:pointer;text-align:left;padding:12px;border:1.5px solid var(--line);
   border-radius:6px;background:var(--paper);transition:border-color .15s,transform .15s;
@@ -499,7 +500,7 @@ details.prizes[open] summary::before{content:"-"}
     <ol class="steps">
       <li><span class="idx">01</span><span>15 张卡片背面朝上挂在圣诞树上，每次开局随机打乱、等概率分布，只能看到编号，看不到奖项。</span></li>
       <li><span class="idx">02</span><span>用方向键 / 底部按钮操控小人（按住 ↑↓ 沿树干爬高），靠近卡片后按 E 摘取；也可直接点卡片自动爬过去。每次摘取均需弹窗确认，共摘 3 张不放回。</span></li>
-      <li><span class="idx">03</span><span>3 张全部揭晓后，由她从中挑 1 张作为最终圣诞礼物，生成可截图的兑奖凭条。</span></li>
+      <li><span class="idx">03</span><span>全部揭晓后由她挑 1 张；若摘到「给我 100 / 200 块」则直接必得、不占名额，仍可从其余卡里再挑 1 张，统一生成可截图的兑奖凭条。</span></li>
     </ol>
     <details class="prizes">
       <summary>### 2. 全部奖项清单（15 项）</summary>
@@ -535,10 +536,10 @@ const CONFIG = {
     { id: 9,  tier: 'legend', name: '计算器玄学券',    value: '按出多少给多少', desc: '拿出你自己的手机打开计算器，背对屏幕随便按 4 个数字，纯随机不设保底', redeem: '当面背屏按 4 个数字，亮屏后按出来多少给多少', calc: true },
     { id: 10, tier: 'rare',   name: '小票报销券',      value: '一个月', desc: '一个月内你的所有小票凭票全报', redeem: '凭此条按月结算，小票照片即可' },
     { id: 11, tier: 'normal', name: '喝 3 杯酒',       value: '3 杯',   desc: '圣诞夜陪我喝 3 杯，酒由你挑，第几杯都算数', redeem: '凭此条约一晚，3 杯不打折' },
-    { id: 12, tier: 'rare',   name: '给我 200 块',     value: '¥200',   desc: '摘到就是赚到，直接转给我，不许装没看见（摘到即必选）', redeem: '凭此条当场转账', mandatory: 200 },
+    { id: 12, tier: 'rare',   name: '给我 200 块',     value: '¥200',   desc: '摘到就是赚到，直接转给我，不许装没看见（摘到直接必得，不占选择名额）', redeem: '凭此条当场转账', mandatory: 200 },
     { id: 13, tier: 'rare',   name: '请你按摩',        value: '30 分钟', desc: '轮到你伺候我一次，肩颈按摩 30 分钟，手法随缘、态度满分', redeem: '凭此条预约，时间地点由我定' },
     { id: 14, tier: 'normal', name: '再来一次',        value: '返还 1 次', desc: '这张不算数，立刻返还 1 次摘卡机会，重新再摘一张', redeem: '自动生效，不占最终名额', reroll: true },
-    { id: 15, tier: 'normal', name: '给我 100 块',     value: '¥100',   desc: '小额但实在，直接转给我，零钱也行但别赖账（摘到即必选）', redeem: '凭此条当场转账', mandatory: 100 }
+    { id: 15, tier: 'normal', name: '给我 100 块',     value: '¥100',   desc: '小额但实在，直接转给我，零钱也行但别赖账（摘到直接必得，不占选择名额）', redeem: '凭此条当场转账', mandatory: 100 }
   ]
 };
 CONFIG.prizes[9].desc += '，上限' + CONFIG.reimburseCap;
@@ -597,6 +598,7 @@ const state = {
   deck: shuffledDeck(),
   phase: 'intro',
   picked: [],
+  rewards: [],
   draws: CONFIG.draws,
   remaining: CONFIG.draws,
   selected: null,
@@ -877,7 +879,7 @@ function showReveal(p){
     '<h2 class="reveal-name">' + esc(p.name) + '</h2>' +
     '<p class="reveal-value">' + esc(p.value) + '</p>' +
     '<p class="reveal-desc">' + esc(p.desc) + '<br>兑现方式：' + esc(p.redeem) + '</p>' +
-    (p.mandatory ? '<p class="reveal-desc" style="color:var(--red);font-weight:600">✦ 必选奖：本局最终必须选它，无法改选</p>' : '') +
+    (p.mandatory ? '<p class="reveal-desc" style="color:var(--red);font-weight:600">✦ 必得奖：这张直接归你，不占选择名额，最后还能再挑 1 张</p>' : '') +
     '<div class="modal-actions"><button class="btn btn-primary" id="takeBtn" type="button">' + (p.reroll ? '再来一次 ✦' : '收下这张 ✦') + '</button></div>'
   );
   $('#takeBtn').addEventListener('click', () => {
@@ -895,36 +897,46 @@ function showReveal(p){
 }
 function enterPicking(){
   state.phase = 'picking';
-  const forced = state.picked.filter(p => p.mandatory).sort((a, b) => b.mandatory - a.mandatory)[0] || null;
-  $('#hudStatus').textContent = forced
-    ? '摘到必选奖 · 本局必须选 ' + pad2(forced.id) + ' 号'
+  const forced = state.picked.filter(p => p.mandatory).sort((a, b) => b.mandatory - a.mandatory);
+  const options = state.picked.filter(p => !p.mandatory);
+  const hasForced = forced.length > 0;
+  const needPick = hasForced ? options.length > 0 : true;
+  $('#hudStatus').textContent = hasForced
+    ? '必选奖已锁定 · 你还有 1 次自由选择'
     : state.draws + ' 张都翻开了，选 1 张最终兑现';
   Object.values(cardEls).forEach(el => { el.style.opacity = '.35'; el.style.pointerEvents = 'none'; });
-  let chosen = forced;
-  const grid = state.picked.map(p => {
-    const isForced = forced && forced.id === p.id;
-    return '<button class="pick-card' + (isForced ? ' selected' : '') + '" data-id="' + p.id + '" type="button"' +
-      (forced && !isForced ? ' disabled' : '') + '>' +
-      '<div class="pc-num">NO. ' + pad2(p.id) + ' · ' + TIER_LABEL[p.tier].split(' · ')[0] + '</div>' +
-      '<div class="pc-name">' + esc(p.name) + '</div>' +
-      '<div class="pc-val">' + esc(p.value) + '</div>' +
-      '<div class="pc-desc">' + esc(p.desc) + '</div>' +
-      (isForced ? '<div class="pc-lock">✦ 必选 · 不可改选</div>' : '') + '</button>';
-  }).join('');
+  const cardHtml = p =>
+    '<button class="pick-card" data-id="' + p.id + '" type="button">' +
+    '<div class="pc-num">NO. ' + pad2(p.id) + ' · ' + TIER_LABEL[p.tier].split(' · ')[0] + '</div>' +
+    '<div class="pc-name">' + esc(p.name) + '</div>' +
+    '<div class="pc-val">' + esc(p.value) + '</div>' +
+    '<div class="pc-desc">' + esc(p.desc) + '</div></button>';
+  const forcedHtml = forced.map(p =>
+    '<div class="pick-card selected">' +
+    '<div class="pc-num">NO. ' + pad2(p.id) + ' · ' + TIER_LABEL[p.tier].split(' · ')[0] + '</div>' +
+    '<div class="pc-name">' + esc(p.name) + '</div>' +
+    '<div class="pc-val">' + esc(p.value) + '</div>' +
+    '<div class="pc-desc">' + esc(p.desc) + '</div>' +
+    '<div class="pc-lock">✦ 必得 · 已锁定</div></div>'
+  ).join('');
+  const grid = hasForced
+    ? forcedHtml + (options.length ? options.map(cardHtml).join('')
+        : '<div class="no-options">没有其他卡片可挑，直接收下必得奖</div>')
+    : state.picked.map(cardHtml).join('');
+  let chosen = null;
   openModal(
     '<div class="m-kicker"><span class="pid">FINAL PICK</span><span>' +
-      (forced ? '摘到必选奖 · 自动锁定' : '从 ' + state.draws + ' 张里挑 1 张') + '</span></div>' +
+      (hasForced ? '必得奖 + 自由再挑 1 张' : '从 ' + state.draws + ' 张里挑 1 张') + '</span></div>' +
     '<h2 class="reveal-name" style="font-size:20px">' + esc(state.toName) +
-      (forced ? '，摘到必选奖，这张必须兑现' : '，选你最喜欢的那份') + '</h2>' +
-    (forced ? '<p class="reveal-desc" style="color:var(--red)">规则：摘到「给我 100 块」或「给我 200 块」必须选它；两张同时摘到时以金额更高的为准。</p>' : '') +
+      (hasForced ? '，必得奖先给你，还可以再挑 1 张' : '，选你最喜欢的那份') + '</h2>' +
+    (hasForced ? '<p class="reveal-desc" style="color:var(--red)">摘到「给我 100 块」或「给我 200 块」直接必得、不占选择名额（两张都摘到则两张都给）；你仍可从其余卡片里再挑 1 张。</p>' : '') +
     '<div class="pick-grid">' + grid + '</div>' +
     '<div class="modal-actions"><button class="btn btn-primary" id="confirmPick" type="button"' +
-      (forced ? '' : ' disabled') + '>就选它 · 确认兑换</button></div>'
+      (needPick ? ' disabled' : '') + '>' + (hasForced ? '确认兑换 ✦' : '就选它 · 确认兑换') + '</button></div>'
   );
-  document.querySelectorAll('.pick-card').forEach(btn => {
+  document.querySelectorAll('.pick-card[data-id]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (forced) return;
-      document.querySelectorAll('.pick-card').forEach(b => b.classList.remove('selected'));
+      document.querySelectorAll('.pick-card[data-id]').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
       chosen = prizeById(Number(btn.dataset.id));
       sfx.select();
@@ -932,8 +944,9 @@ function enterPicking(){
     });
   });
   $('#confirmPick').addEventListener('click', () => {
-    if (!chosen) return;
-    state.selected = chosen;
+    if (needPick && !chosen) return;
+    state.rewards = hasForced ? forced.concat(chosen ? [chosen] : []) : [chosen];
+    state.selected = state.rewards[0];
     closeModal();
     showReceipt();
   });
@@ -957,16 +970,15 @@ function showReceipt(){
   state.phase = 'done';
   sfx.win();
   confetti();
-  const p = state.selected;
-  const val = p.value;
+  const rewards = state.rewards.length ? state.rewards : [state.selected];
   const date = new Date().toLocaleDateString('zh-CN');
   const code = 'XMAS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const receipt = [
+  const receipt = rewards.map(p => [
     '# CHRISTMAS PRIZE · RECEIPT',
     '----------------------------------------',
     '  NO.      ' + pad2(p.id) + ' / ' + pad2(CONFIG.prizes.length),
     '  PRIZE    ' + p.name,
-    '  VALUE    ' + val,
+    '  VALUE    ' + p.value,
     '  DETAIL   ' + p.desc,
     '  REDEEM   ' + p.redeem,
     '  TO       ' + state.toName,
@@ -975,12 +987,12 @@ function showReceipt(){
     '  CODE     ' + code,
     '----------------------------------------',
     '  凭此条向 ' + CONFIG.fromName + ' 兑现 · 截图即可领奖'
-  ].join('\n');
+  ].join('\n')).join('\n\n');
   $('#hudStatus').textContent = '兑换完成 · 截图凭条领奖';
   openModal(
     '<div class="m-kicker"><span class="pid">MERRY CHRISTMAS</span><span>圣诞快乐</span></div>' +
-    '<h2 class="reveal-name">' + esc(state.toName) + '，这份是你的了</h2>' +
-    (p.calc ? '<p class="reveal-desc" style="color:var(--red);font-weight:600">✦ 线下兑现：拿出你自己的手机 → 打开计算器 → 背对屏幕随便按 4 个数字 → 亮屏给我看，按出多少给多少</p>' : '') +
+    '<h2 class="reveal-name">' + esc(state.toName) + '，' + (rewards.length > 1 ? '这几份都是你的了' : '这份是你的了') + '</h2>' +
+    (rewards.some(r => r.calc) ? '<p class="reveal-desc" style="color:var(--red);font-weight:600">✦ 线下兑现：拿出你自己的手机 → 打开计算器 → 背对屏幕随便按 4 个数字 → 亮屏给我看，按出多少给多少</p>' : '') +
     '<div class="receipt" id="receiptText">' + esc(receipt) + '</div>' +
     '<div class="modal-actions">' +
     '<button class="btn btn-ghost" id="copyBtn" type="button">复制凭条</button>' +
@@ -1085,8 +1097,8 @@ function bindControls(){
       '<ol class="steps">' +
       '<li><span class="idx">01</span><span>15 张卡背面朝上，每次开局位置都重新随机打乱，奖项等概率分布，看不到内容。</span></li>' +
       '<li><span class="idx">02</span><span>← → 移动，按住 ↑ ↓ 沿树干爬高，靠近卡片按 E 摘取；也可直接点卡片让小人自动爬过去。</span></li>' +
-      '<li><span class="idx">03</span><span>每次摘取都会弹窗确认，共摘 3 张不放回；摘到「再来一次」不占名额、返还 1 次摘卡机会；摘到「给我 100 块」或「给我 200 块」为必选奖，最终必须选它（两张都摘到选 200）。</span></li>' +
-      '<li><span class="idx">04</span><span>全部揭晓后，由你从摘到的卡里挑 1 张兑现，生成可截图的兑奖凭条。</span></li>' +
+      '<li><span class="idx">03</span><span>每次摘取都会弹窗确认，共摘 3 张不放回；摘到「再来一次」不占名额、返还 1 次摘卡机会。</span></li>' +
+      '<li><span class="idx">04</span><span>摘到「给我 100 块」或「给我 200 块」直接必得、不占选择名额（两张都摘到则两张都给）；全部揭晓后，仍可从其余卡里再挑 1 张，一起生成可截图的兑奖凭条。</span></li>' +
       '</ol>' +
       '<div class="modal-actions"><button class="btn btn-primary" id="rulesOkBtn" type="button">我知道了，开始摘 ✦</button></div>'
     );
@@ -1106,6 +1118,7 @@ function resetGame(){
   state.picked = [];
   state.draws = CONFIG.draws;
   state.remaining = CONFIG.draws;
+  state.rewards = [];
   state.selected = null;
   state.busy = false;
   state.targetX = null;
